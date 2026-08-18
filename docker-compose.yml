@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aqzal_pos
+      POSTGRES_USER: aqzal_pos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aqzal-change-this-password}
+    volumes:
+      - aqzal_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aqzal_pos -d aqzal_pos"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://aqzal_pos:${POSTGRES_PASSWORD:-aqzal-change-this-password}@db:5432/aqzal_pos?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-CHANGE-ME-TO-A-LONG-RANDOM-SECRET-123456789}
+      COOKIE_SECURE: "false"
+      NODE_ENV: production
+      AUTO_SEED: "true"
+      APP_TIMEZONE: Asia/Jayapura
+    ports:
+      - "${APP_PORT:-3000}:3000"
+
+volumes:
+  aqzal_postgres_data:
